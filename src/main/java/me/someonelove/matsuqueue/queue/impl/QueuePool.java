@@ -4,7 +4,7 @@ import me.someonelove.matsuqueue.Matsu;
 import me.someonelove.matsuqueue.queue.IMatsuQueue;
 import me.someonelove.matsuqueue.queue.IQueuePool;
 
-import java.util.Map;
+import java.util.Comparator;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -34,15 +34,13 @@ public class QueuePool implements IQueuePool {
 
     public IMatsuQueue getNextQueue() {
         int randInt = generator.nextInt(this.combinedWeight);
-        int key = pool.ceilingKey(randInt);
-        IMatsuQueue selectedQueue = pool.get(key);
+        IMatsuQueue selectedQueue = pool.get(pool.higherKey(randInt));
+        if (!selectedQueue.getQueue().isEmpty()) return selectedQueue;
 
-        while (pool.lowerEntry(key) != null && selectedQueue.getQueue().isEmpty()) {
-            Map.Entry<Integer, IMatsuQueue> entry = pool.lowerEntry(key);
-            selectedQueue = entry.getValue();
-            key = entry.getKey();
-        }
-        return selectedQueue;
+        return pool.values().stream()
+                .filter(q -> !q.getQueue().isEmpty())
+                .max(Comparator.comparingInt(IMatsuQueue::getPriority))
+                .orElse(selectedQueue);
     }
 
 }
